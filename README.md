@@ -1,6 +1,6 @@
 # Ubuntu 24.04 LTS Dual-Boot Model Server Guide
 
-**Target hardware:** Gaming PC with [example] RTX 3090 (24 GB VRAM), 32 GB RAM, minimum 40 GB unallocated space for Linux
+**Target hardware:** Gaming PC with [example] RTX 3090 (24 GB VRAM), 32 GB RAM, minimum 50 GB unallocated space for Linux
 
 **Goal:** Stable Ubuntu Desktop dual-boot next to Windows 10/11 that serves local LLMs via vLLM. Streams GGUF weights from a NAS, exposes an OpenAI-compatible API for Cursor + Grok sub-agent delegation (1–5 parallel agents), and stays light when idle.
 
@@ -53,9 +53,9 @@ The USB is now bootable.
 
 ---
 
-## 2. Partitioning (minimum 40 GB unallocated)
+## 2. Partitioning (minimum 50 GB unallocated)
 
-This guide assumes you have **at least 40 GB of unallocated free space** on the same disk as Windows 10. Model weights live on the NAS, so the local Linux partition only needs space for the OS, packages, and temporary files.
+This guide assumes you have **at least 50 GB of unallocated free space** on the same disk as Windows 10. Model weights live on the NAS, so the local Linux partition only needs space for the OS, packages, and temporary files.
 
 ### Create the unallocated space (from Windows 10/11)
 
@@ -66,21 +66,20 @@ Do this **before** booting the Ubuntu USB:
    - Or press `Win + R`, type `diskmgmt.msc`, Enter
 2. Find the main Windows drive (usually Disk 0, the large NTFS partition).
 3. Right-click the large Windows (C:) partition → **Shrink Volume**.
-4. Enter the amount to shrink (minimum **40960 MB** for 40 GB; more is better if available).
-5. Click **Shrink**. You should now see a black “Unallocated” region of at least 40 GB.
+4. Enter the amount to shrink (minimum **50000 MB** for 50 GB; more is better if available).
+5. Click **Shrink**. You should now see a black “Unallocated” region of at least 50 GB.
 6. Leave that space unallocated — do **not** create a new volume or format it. The Ubuntu installer will use it.
 
 **Notes:**
 - If Shrink is limited, disable hibernation (`powercfg /h off` in an admin Command Prompt) or move the page file temporarily, then try again.
 - Back up important data first. Shrinking is usually safe but not risk-free.
 
-### Recommended layout (use the 40 GB unallocated space)
+### Recommended layout (use the 50 GB unallocated space)
 
 | Partition | Size   | Mount     | Filesystem | Purpose                          |
 |-----------|--------|-----------|------------|----------------------------------|
-| root      | 20 GB  | `/`       | ext4       | OS, packages, pip caches         |
+| root      | 42 GB  | `/`       | ext4       | OS, packages, temp files         |
 | swap      | 8 GB   | swap      | swap       | CPU offload headroom             |
-| scratch   | 12 GB  | `/scratch`| ext4       | Temp files, logs, pip cache      |
 
 - Model weights stay on the NAS — never copy large GGUFs onto the local root volume.
 - During the Ubuntu install:
