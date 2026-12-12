@@ -45,7 +45,7 @@ Download it here:
 - On the download page or releases site, note the SHA256 checksum.
 - On Windows, open PowerShell and run:
   ```powershell
-  Get-FileHash .\ubuntu-24.04.1-desktop-amd64.iso -Algorithm SHA256
+  Get-FileHash .\ubuntu-24.04.5.1-desktop-amd64.iso -Algorithm SHA256
   ```
   Compare the hash [SHA256SUMS](https://releases.ubuntu.com/noble/SHA256SUMS)
 
