@@ -1,12 +1,13 @@
-# Ubuntu 24.04 LTS Dual-Boot Model Server Guide
+# Dual-Boot Model Server Guide
+## Ubuntu 26.04 Desktop LTS 
 
-**Target hardware:** Gaming PC with [example] RTX 3090 (24 GB VRAM), 32 GB RAM, minimum 50 GB unallocated space for Linux
+**Target hardware:** [example]: Gaming PC with RTX 3090 (24 GB VRAM), 32 GB RAM, minimum 50 GB unallocated space for Linux
 
 **Goal:** Stable Ubuntu Desktop dual-boot next to Windows 10/11 that serves local LLMs via vLLM. Streams GGUF weights from a NAS, exposes an OpenAI-compatible API for Cursor + Grok sub-agent delegation (1–5 parallel agents), and stays light when idle.
 
 **Linux account used in this guide (testing defaults):** username=`admin` / password=`admin`
 
-**Recommended ISO:** Ubuntu 24.04 LTS **Desktop** (not Server). Gives a normal GUI, easier driver setup, and the best everyday Ubuntu experience while still letting you run the vLLM service in the background.
+**Recommended ISO:** Ubuntu 26.04 LTS **Desktop** (not Server). Gives a normal GUI, easier driver setup, and the best everyday Ubuntu experience while still letting you run the vLLM service in the background.
 
 ---
 
@@ -37,15 +38,15 @@ Do this **before** booting the Ubuntu USB:
 Download it here:
 
 1. Go to the official site: [ubuntu.com/download/desktop](https://ubuntu.com/download/desktop)
-2. Download the latest **Ubuntu 24.04 LTS Desktop** ISO (amd64 / 64-bit).
-   Direct: [releases.ubuntu.com/noble/ubuntu-24.04.5.1-desktop-amd64.iso](https://releases.ubuntu.com/noble/ubuntu-24.04.5.1-desktop-amd64.iso)
+2. Download the latest **Ubuntu 26.04 LTS Desktop** ISO (amd64 / 64-bit).
+   Direct: [releases.ubuntu.com/noble/ubuntu-26.04.5.1-desktop-amd64.iso](https://releases.ubuntu.com/noble/ubuntu-26.04.5.1-desktop-amd64.iso)
 3. Save the file (usually ~5–6 GB).
 
 **Optional verification** (recommended):
 - On the download page or releases site, note the SHA256 checksum.
 - On Windows, open PowerShell and run:
   ```powershell
-  Get-FileHash .\ubuntu-24.04.5.1-desktop-amd64.iso -Algorithm SHA256
+  Get-FileHash .\ubuntu-26.04.5.1-desktop-amd64.iso -Algorithm SHA256
   ```
   Compare the hash [SHA256SUMS](https://releases.ubuntu.com/noble/SHA256SUMS)
 
@@ -122,7 +123,7 @@ Optional power limit:
 sudo nvidia-smi -pl 280   # watts; stock 3090 is 350W
 ```
 
-## 5. Mount the NAS (CIFS)
+## 5. (Optional) Mount the NAS 'CIFS', if this is where your local models live..
 
 ```bash
 sudo apt install -y cifs-utils smbclient
@@ -161,6 +162,8 @@ If it fails with error(22), check `sudo dmesg | grep -i cifs | tail -15`.
 ## 6. Install vLLM
 
 ```bash
+sudo mkdir -p /opt/vllm
+sudo chown $USER:$USER /opt/vllm
 python3 -m venv /opt/vllm
 source /opt/vllm/bin/activate
 pip install --upgrade pip
@@ -260,4 +263,4 @@ watch -n 5 nvidia-smi
 
 ---
 
-*Tested path: Ubuntu 24.04 LTS Server, NVIDIA drivers via ubuntu-drivers, vLLM via pip, Qwen3-style GGUF on NAS.*
+*Tested path: Ubuntu 26.04 LTS Server, NVIDIA drivers via ubuntu-drivers, vLLM via pip, Qwen3-style GGUF on NAS.*
