@@ -1,4 +1,4 @@
-# Ubuntu 24.04 LTS Dual-Boot Model Server Guide
+# Ubuntu 26.04 LTS Dual-Boot Model Server Guide
 
 **Target hardware:** Gaming PC with [example] RTX 3090 (24 GB VRAM), 32 GB RAM, minimum 50 GB unallocated space for Linux
 
@@ -6,23 +6,46 @@
 
 **Linux account used in this guide (testing defaults):** username=`admin` / password=`admin`
 
-**Recommended ISO:** Ubuntu 24.04 LTS **Desktop** (not Server). Gives a normal GUI, easier driver setup, and the best everyday Ubuntu experience while still letting you run the vLLM service in the background.
+**Recommended ISO:** Ubuntu 26.04 LTS **Desktop** (not Server). Gives a normal GUI, easier driver setup, and the best everyday Ubuntu experience while still letting you run the vLLM service in the background.
 
 ---
 
-## 1. Download the Ubuntu Desktop ISO and Create the Bootable USB
+## 1. Partitioning (minimum 50 GB unallocated)
+
+This guide assumes you have **at least 50 GB of unallocated free space** on the same disk as Windows 10. Model weights live on the NAS, so the local Linux partition only needs space for the OS, packages, and temporary files.
+
+### Create the unallocated space (from Windows 10/11)
+
+Do this **before** booting the Ubuntu USB:
+
+1. Open **Disk Management**:
+   - Right-click the Start button → **Disk Management**
+   - Or press `Win + R`, type `diskmgmt.msc`, Enter
+2. Find the main Windows drive (usually Disk 0, the large NTFS partition).
+3. Right-click the large Windows (C:) partition → **Shrink Volume**.
+4. Enter the amount to shrink (minimum **50000 MB** for 50 GB; more is better if available).
+5. Click **Shrink**. You should now see a black “Unallocated” region of at least 50 GB.
+6. Leave that space unallocated — do **not** create a new volume or format it. The Ubuntu installer will use it.
+
+**Notes:**
+- If Shrink is limited, disable hibernation (`powercfg /h off` in an admin Command Prompt) or move the page file temporarily, then try again.
+- Back up important data first. Shrinking is usually safe but not risk-free.
+
+## 2. Download the Ubuntu Desktop ISO and Create the Bootable USB
 
 ### Download the ISO
-1. Go to the official site: https://ubuntu.com/download/desktop
-2. Download the latest **Ubuntu 24.04 LTS Desktop** ISO (amd64 / 64-bit).
-   Direct releases page: https://releases.ubuntu.com/noble/
-3. Save the file (usually named something like `ubuntu-24.04.5-desktop-amd64.iso`, ~5–6 GB).
+Download it here:
+
+1. Go to the official site: [ubuntu.com/download/desktop](https://ubuntu.com/download/desktop)
+2. Download the latest **Ubuntu 26.04 LTS Desktop** ISO (amd64 / 64-bit).
+   Or direct: [releases.ubuntu.com/26.04.1/ubuntu-26.04.1-desktop-amd64.iso](https://releases.ubuntu.com/26.04.1/ubuntu-26.04.1-desktop-amd64.iso))
+3. Save the file (usually named something like `ubuntu-26.04.1-desktop-amd64.iso`, ~5–6 GB).
 
 **Optional verification** (recommended):
 - On the download page or releases site, note the SHA256 checksum.
 - On Windows, open PowerShell and run:
   ```powershell
-  Get-FileHash .\ubuntu-24.04.5-desktop-amd64.iso -Algorithm SHA256
+  Get-FileHash .\ubuntu-26.04.1-desktop-amd64.iso -Algorithm SHA256
   ```
   Compare the hash if you're a nerd.
 
@@ -50,29 +73,6 @@ The USB is now bootable.
 2. Restart and enter the boot menu (common keys: F12, F10, Esc, or Del — depends on motherboard).
 3. Select the USB drive.
 4. Alternatively, in Windows: Settings → System → Recovery → Advanced startup → Restart now → Use a device → select USB.
-
----
-
-## 2. Partitioning (minimum 50 GB unallocated)
-
-This guide assumes you have **at least 50 GB of unallocated free space** on the same disk as Windows 10. Model weights live on the NAS, so the local Linux partition only needs space for the OS, packages, and temporary files.
-
-### Create the unallocated space (from Windows 10/11)
-
-Do this **before** booting the Ubuntu USB:
-
-1. Open **Disk Management**:
-   - Right-click the Start button → **Disk Management**
-   - Or press `Win + R`, type `diskmgmt.msc`, Enter
-2. Find the main Windows drive (usually Disk 0, the large NTFS partition).
-3. Right-click the large Windows (C:) partition → **Shrink Volume**.
-4. Enter the amount to shrink (minimum **50000 MB** for 50 GB; more is better if available).
-5. Click **Shrink**. You should now see a black “Unallocated” region of at least 50 GB.
-6. Leave that space unallocated — do **not** create a new volume or format it. The Ubuntu installer will use it.
-
-**Notes:**
-- If Shrink is limited, disable hibernation (`powercfg /h off` in an admin Command Prompt) or move the page file temporarily, then try again.
-- Back up important data first. Shrinking is usually safe but not risk-free.
 
 ### Recommended layout (use the 50 GB unallocated space)
 
