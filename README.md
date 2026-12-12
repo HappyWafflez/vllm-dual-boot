@@ -1,4 +1,4 @@
-# Ubuntu 26.04 LTS Dual-Boot Model Server Guide
+# Ubuntu 24.04 LTS Dual-Boot Model Server Guide
 
 **Target hardware:** Gaming PC with [example] RTX 3090 (24 GB VRAM), 32 GB RAM, minimum 50 GB unallocated space for Linux
 
@@ -6,7 +6,7 @@
 
 **Linux account used in this guide (testing defaults):** username=`admin` / password=`admin`
 
-**Recommended ISO:** Ubuntu 26.04 LTS **Desktop** (not Server). Gives a normal GUI, easier driver setup, and the best everyday Ubuntu experience while still letting you run the vLLM service in the background.
+**Recommended ISO:** Ubuntu 24.04 LTS **Desktop** (not Server). Gives a normal GUI, easier driver setup, and the best everyday Ubuntu experience while still letting you run the vLLM service in the background.
 
 ---
 
@@ -37,17 +37,17 @@ Do this **before** booting the Ubuntu USB:
 Download it here:
 
 1. Go to the official site: [ubuntu.com/download/desktop](https://ubuntu.com/download/desktop)
-2. Download the latest **Ubuntu 26.04 LTS Desktop** ISO (amd64 / 64-bit).
-   Direct: [releases.ubuntu.com/26.04.1/ubuntu-26.04.1-desktop-amd64.iso](https://releases.ubuntu.com/26.04.1/ubuntu-26.04.1-desktop-amd64.iso)
-3. Save the file (usually named something like `ubuntu-26.04.1-desktop-amd64.iso`, ~5–6 GB).
+2. Download the latest **Ubuntu 24.04 LTS Desktop** ISO (amd64 / 64-bit).
+   Direct: [releases.ubuntu.com/noble/ubuntu-24.04.5.1-desktop-amd64.iso](https://releases.ubuntu.com/noble/ubuntu-24.04.5.1-desktop-amd64.iso)
+3. Save the file (usually ~5–6 GB).
 
 **Optional verification** (recommended):
 - On the download page or releases site, note the SHA256 checksum.
 - On Windows, open PowerShell and run:
   ```powershell
-  Get-FileHash .\ubuntu-26.04.1-desktop-amd64.iso -Algorithm SHA256
+  Get-FileHash .\ubuntu-24.04.1-desktop-amd64.iso -Algorithm SHA256
   ```
-  Compare the hash if you're a nerd.
+  Compare the hash [SHA256SUMS](https://releases.ubuntu.com/noble/SHA256SUMS)
 
 ### Create the Bootable USB (from Windows 10/11)
 You need a USB drive of at least 8 GB (16 GB recommended). **This will erase the USB.**
