@@ -1,7 +1,8 @@
 # Ubuntu 24.04 LTS Dual-Boot Model Server Guide
 
 **Target hardware:** Gaming PC with [example] RTX 3090 (24 GB VRAM), 32 GB RAM, minimum 40 GB unallocated space for Linux
-**Goal:** Stable Ubuntu Desktop dual-boot next to Windows 10 that serves local LLMs via vLLM. Streams GGUF weights from a NAS, exposes an OpenAI-compatible API for Cursor + Grok sub-agent delegation (1–5 parallel agents), and stays light when idle.
+
+**Goal:** Stable Ubuntu Desktop dual-boot next to Windows 10/11 that serves local LLMs via vLLM. Streams GGUF weights from a NAS, exposes an OpenAI-compatible API for Cursor + Grok sub-agent delegation (1–5 parallel agents), and stays light when idle.
 
 **Linux account used in this guide (testing defaults):** username=`admin` / password=`admin`
 
@@ -23,9 +24,9 @@
   ```powershell
   Get-FileHash .\ubuntu-24.04.5-desktop-amd64.iso -Algorithm SHA256
   ```
-  Compare the hash.
+  Compare the hash if you're a nerd.
 
-### Create the Bootable USB (from Windows 10)
+### Create the Bootable USB (from Windows 10/11)
 You need a USB drive of at least 8 GB (16 GB recommended). **This will erase the USB.**
 
 1. Download **Rufus** (portable version is fine): https://rufus.ie/
@@ -56,7 +57,7 @@ The USB is now bootable.
 
 This guide assumes you have **at least 40 GB of unallocated free space** on the same disk as Windows 10. Model weights live on the NAS, so the local Linux partition only needs space for the OS, packages, and temporary files.
 
-### Create the unallocated space (from Windows 10)
+### Create the unallocated space (from Windows 10/11)
 
 Do this **before** booting the Ubuntu USB:
 
