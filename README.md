@@ -38,7 +38,7 @@ Download it here:
 
 1. Go to the official site: [ubuntu.com/download/desktop](https://ubuntu.com/download/desktop)
 2. Download the latest **Ubuntu 26.04 LTS Desktop** ISO (amd64 / 64-bit).
-   Or direct: [releases.ubuntu.com/26.04.1/ubuntu-26.04.1-desktop-amd64.iso](https://releases.ubuntu.com/26.04.1/ubuntu-26.04.1-desktop-amd64.iso))
+   Direct: [releases.ubuntu.com/26.04.1/ubuntu-26.04.1-desktop-amd64.iso](https://releases.ubuntu.com/26.04.1/ubuntu-26.04.1-desktop-amd64.iso)
 3. Save the file (usually named something like `ubuntu-26.04.1-desktop-amd64.iso`, ~5–6 GB).
 
 **Optional verification** (recommended):
