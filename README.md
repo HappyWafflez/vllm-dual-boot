@@ -3,7 +3,7 @@
 
 **Target hardware:** [example]: Gaming PC with RTX 3090 (24 GB VRAM), 32 GB RAM, minimum 50 GB unallocated space for Linux
 
-**Goal:** Stable Ubuntu Desktop dual-boot next to Windows 10/11 that serves local LLMs via vLLM. Streams GGUF weights from a NAS, exposes an OpenAI-compatible API for Cursor + Grok sub-agent delegation (1–5 parallel agents), and stays light when idle.
+**Goal:** Stable Ubuntu Desktop dual-boot next to Windows 10/11 that serves local LLMs via vLLM. Streams ChatGPT open-model weights (for example `gpt-oss-20b`) from a NAS, exposes an OpenAI-compatible API for OpenCode (and optional Grok subscription sign-in inside OpenCode), and stays light when idle.
 
 **Linux account used in this guide (testing defaults):** username=`admin` / password=`admin`
 
@@ -82,7 +82,7 @@ The USB is now bootable.
 | root      | 42 GB  | `/`       | ext4       | OS, packages, temp files         |
 | swap      | 8 GB   | swap      | swap       | CPU offload headroom             |
 
-- Model weights stay on the NAS — never copy large GGUFs onto the local root volume.
+- Model weights stay on the NAS — never copy large open-model trees onto the local root volume.
 - During the Ubuntu install:
   - Choose “Install Ubuntu” (the normal Desktop installer).
   - When prompted for third-party software / proprietary drivers, enable it.
@@ -190,13 +190,15 @@ User=admin
 WorkingDirectory=/opt/vllm
 Environment="PATH=/opt/vllm/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin"
 ExecStart=/opt/vllm/bin/vllm serve \
-  --model /mnt/nas-models/PATH/TO/YOUR_MODEL.gguf \
-  --served-model-name qwen3-30b \
+  --model MyPath \
+  --served-model-name gpt-oss-20b \
   --host 0.0.0.0 \
   --port 8000 \
   --tensor-parallel-size 1 \
-  --max-model-len 8192 \
-  --gpu-memory-utilization 0.85
+  --max-model-len 16384 \
+  --gpu-memory-utilization 0.85 \
+  --enable-auto-tool-choice \
+  --tool-call-parser openai
 Restart=on-failure
 RestartSec=10
 
@@ -204,7 +206,7 @@ RestartSec=10
 WantedBy=multi-user.target
 ```
 
-Replace the model path. The service runs as user `admin`.
+Set `--model` to your weights path (`MyPath` in this example). `--enable-auto-tool-choice` plus `--tool-call-parser openai` are required for gpt-oss-20b function/tool calling over `/v1/chat/completions`. Live laptop check against a box serving `gpt-oss-20b`: `curl http://10.2.89.112:8000/v1/models`. The service runs as user `admin`.
 
 Enable and start:
 ```bash
@@ -226,14 +228,168 @@ Open firewall if needed:
 sudo ufw allow 8000/tcp
 ```
 
-## 9. Connect Cursor / Grok
+## 9. Connect OpenCode (laptop client)
 
-In Cursor → Settings → Models → OpenAI-compatible:
-- Base URL: `http://YOUR_SERVER_IP:8000/v1`
-- API Key: any string
-- Model name: `qwen3-30b`
+OpenCode 2.x can use both your **Grok / SuperGrok subscription** and this LAN vLLM server.
 
-## 10. Thermal Monitoring
+### A. Point OpenCode at this vLLM box
+
+On the laptop (not the GPU box), create or edit `~/.config/opencode/opencode.json`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "vllm": {
+      "name": "vLLM (LAN)",
+      "settings": {
+        "baseURL": "http://YOUR_SERVER_IP:8000/v1"
+      },
+      "models": {
+        "gpt-oss-20b": {
+          "name": "gpt-oss-20b (vLLM)",
+          "capabilities": {
+            "tools": true
+          }
+        }
+      }
+    }
+  },
+  "model": "vllm/gpt-oss-20b"
+}
+```
+
+Notes:
+- Replace `YOUR_SERVER_IP` with the Ubuntu box LAN address (example from a live setup: `10.2.89.112`).
+- Replace `gpt-oss-20b` with whatever `curl http://YOUR_SERVER_IP:8000/v1/models` returns under `data[].id`.
+- OpenCode’s built-in `vllm` provider discovers `/v1/models` after a `/health` check. Discovered models start with tools disabled; listing the model explicitly (as above) is the reliable path when you care about tool use.
+- Reload config: `opencode reload`, then confirm with `opencode --standalone models` (expect `vllm/gpt-oss-20b`).
+
+Desktop install on Linux also ships a CLI at:
+
+`~/.config/ai.opencode.desktop/cli/<version>-x64/opencode-cli`
+
+### B. Link a Grok / SuperGrok subscription
+
+No API key is required for the subscription path.
+
+```bash
+opencode auth login xai --method device
+```
+
+OpenCode prints a URL and short code. On any phone/laptop browser:
+
+1. Open `https://accounts.x.ai/oauth2/device`
+2. Enter the code (or use the `?user_code=` link OpenCode prints)
+3. Approve access
+
+Alternative in the TUI/Desktop: `/connect` → **xAI** → SuperGrok / device OAuth.
+
+API-key fallback (pay-per-token, not the subscription):
+
+```bash
+opencode auth login xai --method key
+# paste a key from https://console.x.ai
+```
+
+Check:
+
+```bash
+opencode auth list
+opencode --standalone models | rg -i 'xai|grok|vllm'
+```
+
+### C. Sanity check from the laptop
+
+```bash
+curl http://YOUR_SERVER_IP:8000/v1/models
+curl http://YOUR_SERVER_IP:8000/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"gpt-oss-20b","messages":[{"role":"user","content":"ping"}],"max_tokens":16}'
+```
+
+---
+
+## 10. OpenSSH on the vLLM box (host keys)
+
+Install and prepare SSH on the **remote box** during setup so a laptop can later manage it. Do this on the box console or an already-open session — do not paste passwords into chat, and do not commit private keys.
+
+### A. Install the SSH server (during apt setup)
+
+On the remote box, with the other packages:
+
+```bash
+sudo apt update
+sudo apt install -y openssh-server
+sudo systemctl enable --now ssh
+```
+
+On Ubuntu Desktop the unit is usually `ssh`; if `systemctl status ssh` is missing, try `ssh.service` / `openssh-server`.
+
+### B. Generate host keys discreetly
+
+Host keys live under `/etc/ssh/`. If they are missing after install, create them on the box:
+
+```bash
+sudo ssh-keygen -A
+```
+
+That writes the standard host key pair set into `/etc/ssh/` (for example `ssh_host_ed25519_key` and `ssh_host_ed25519_key.pub`).
+
+Alternative if you prefer the package maintainer path:
+
+```bash
+sudo dpkg-reconfigure openssh-server
+```
+
+Confirm the public host key exists:
+
+```bash
+sudo ls -l /etc/ssh/ssh_host_*_key.pub
+sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+Keep every `ssh_host_*_key` **without** `.pub` private on the box (mode `600`, owned by root). Only the `.pub` files are safe to copy off-box.
+
+### C. Replicate the public host key to the laptop
+
+On the remote box, confirm the ed25519 host public key:
+
+```bash
+sudo cat /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+On the **laptop**, create `~/.ssh` if needed, then copy that public host key file off the box:
+
+```bash
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+scp YOUR_USER@YOUR_SERVER_IP:/etc/ssh/ssh_host_ed25519_key.pub ~/.ssh/vllmbox_ssh_host_ed25519_key.pub
+chmod 644 ~/.ssh/vllmbox_ssh_host_ed25519_key.pub
+```
+
+Replace `YOUR_USER` / `YOUR_SERVER_IP` with the box account and LAN address. The host `.pub` file under `/etc/ssh/` is normally world-readable; use a console or removable media copy instead of `scp` if you are not ready to open SSH from the laptop yet:
+
+```bash
+# On the box:
+cp /etc/ssh/ssh_host_ed25519_key.pub /media/YOUR_USB/vllmbox_ssh_host_ed25519_key.pub
+# On the laptop:
+cp /media/YOUR_USB/vllmbox_ssh_host_ed25519_key.pub ~/.ssh/vllmbox_ssh_host_ed25519_key.pub
+chmod 644 ~/.ssh/vllmbox_ssh_host_ed25519_key.pub
+```
+
+Optional: pin it in `~/.ssh/known_hosts` yourself later (hash or clear form) once you choose how you connect. This guide only covers installing `openssh-server`, generating host keys on the box, and copying the **public** host key material to the laptop for management — not live `ssh-copy-id` or password login from an agent.
+
+### Security notes
+
+- Never commit `/etc/ssh/ssh_host_*_key` private host keys or laptop private keys.
+- Never paste box account passwords into chat, tickets, or the repo.
+- Only the `.pub` host key leaves the box in this section.
+
+---
+
+
+## 11. Thermal Monitoring
 
 ```bash
 watch -n 5 nvidia-smi
@@ -242,7 +398,7 @@ watch -n 5 nvidia-smi
 - Idle: ~30 W
 - Under load: stay under ~80–83 °C
 
-## 10. Daily Workflow
+## 12. Daily Workflow
 
 - Boot Ubuntu from GRUB when serving models
 - Boot Windows 10 for gaming
@@ -256,11 +412,11 @@ watch -n 5 nvidia-smi
 | nvidia-smi fails               | Re-run `sudo ubuntu-drivers install`             |
 | vLLM OOM                       | Lower `--gpu-memory-utilization` to 0.7–0.75    |
 | NAS mount fails at boot        | Check fstab (share name + vers=1.0), credentials perms (600), `sudo dmesg | grep -i cifs` |
-| Cursor cannot reach API        | Firewall (`ufw allow 8000`), correct IP/port     |
+| OpenCode cannot reach API      | Firewall (`ufw allow 8000`), correct IP/port     |
 | Slow cold start                | NAS bandwidth; consider local NVMe cache later   |
 | GRUB menu too slow             | Edit `/etc/default/grub` → `GRUB_TIMEOUT=3`, then `sudo update-grub` |
 | USB won’t boot                 | Confirm GPT + UEFI in Rufus; try different USB port or boot menu key |
 
 ---
 
-*Tested path: Ubuntu 26.04 LTS Server, NVIDIA drivers via ubuntu-drivers, vLLM via pip, Qwen3-style GGUF on NAS.*
+*Tested path: Ubuntu 26.04 LTS Desktop, NVIDIA drivers via ubuntu-drivers, vLLM via pip, ChatGPT open model `gpt-oss-20b` on NAS; OpenCode 2.5.1 laptop client with Grok subscription + LAN vLLM.*
